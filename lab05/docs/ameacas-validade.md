@@ -202,4 +202,5 @@ As quatro categorias seguem Wohlin et al. (*Experimentation in Software Engineer
 | Versão | Data | O que mudou |
 |---|---|---|
 | v1 | 25/11/2026 | Primeira versão, com os números da coleta completa e da análise das Q1 a Q4 |
-| v2 | — | Revisão na S03-02 e na S03-03, com o que não se pode afirmar. Registrar aqui o que mudou e por quê |
+| v2 | 02/12/2026 | S03-02: o que não se pode afirmar foi escrito em [impacto.md](impacto.md), seção 6, ligado a estas ameaças. Nenhuma ameaça nem nível de risco mudou |
+| v3 | — | Revisão na S03-03. Registrar aqui o que mudou e por quê |

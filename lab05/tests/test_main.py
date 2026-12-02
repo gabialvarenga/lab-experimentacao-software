@@ -4,7 +4,7 @@ import pytest
 
 from lab05 import __main__ as principal
 
-MODULOS = ["ambiente", "executor", "leitura", "validacao", "descritiva", "testes", "poder", "analise", "graficos", "app"]
+MODULOS = ["ambiente", "executor", "leitura", "validacao", "descritiva", "testes", "poder", "analise", "graficos", "app", "impacto"]
 
 
 def test_pacote_e_importavel():

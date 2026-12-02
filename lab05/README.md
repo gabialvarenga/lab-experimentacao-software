@@ -141,6 +141,14 @@ Ctrl+C no terminal encerra o servidor. O app **só lê CSVs**: abrir a página n
 
 Impacto, conclusões e a publicação do dashboard ficam para a Sprint 03. O texto de cada seção que cita números os lê das tabelas, então acompanha a análise se ela for refeita. As figuras são as mesmas de `python -m lab05 graficos`. O comando desliga as estatísticas de uso do Streamlit (`--browser.gatherUsageStats false`).
 
+### Impacto
+
+```bash
+python -m lab05 impacto            # coleta completa; precisa do comparacoes.csv do analisar
+```
+
+Traduz as razões de vazão e de memória em nós de cache, custo por mês e GB por milhão de chaves, com pior caso, caso central e melhor caso. Grava `impacto.csv` na pasta da análise, com os preços de `dados/impacto/precos.csv`. Os números, o cenário e **o que não se pode afirmar** estão em [docs/impacto.md](docs/impacto.md) (S03-02).
+
 ## Estrutura
 
 ```
@@ -165,12 +173,14 @@ lab05/
         pareada.py         # análise pareada por bloco: Wilcoxon e Hodges-Lehmann       (S02-01)
         graficos.py        # gráficos G1 a G4 e página de apresentação (Plotly)          (S02-05)
         app.py             # dashboard interativo em Streamlit (`python -m lab05 app`)    (S02-09)
+        impacto.py         # nós de cache, custo por mês e memória por milhão de chaves  (S03-02)
     tests/                 # pytest, um arquivo test_<módulo>.py por módulo
         dados/             # saídas reais gravadas (JSON do cliente, INFO dos servidores) para o parser
     dados/
         brutos/            # CSV do executor, uma linha por execução                   (S01-07)
             exemplo/       # execução de exemplo, pequena (12 execuções), versionada
         piloto/            # coleta piloto (S01-08): piloto.csv, registro e relatório de qualidade
+        impacto/           # preços por nó-hora, com fonte e data                        (S03-02)
     docs/                  # protocolo, plano de análise e demais documentos
 ```
 
