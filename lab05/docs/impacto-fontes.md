@@ -54,8 +54,11 @@ O que a tabela mostra:
 | ≈ 4.000 | serviços | Parte dessa migração iniciada pelos próprios clientes | [blog da Aiven](https://aiven.io/blog/seamlessly-migrating-15k-redis-servers-to-valkey) | 02/12/2026 | primária |
 | ≈ 11.000 | serviços | Parte feita automaticamente na manutenção, depois do anúncio de fim de vida do Redis na Aiven | [blog da Aiven](https://aiven.io/blog/seamlessly-migrating-15k-redis-servers-to-valkey) | 02/12/2026 | primária |
 | 120.000 a 130.000 | ops/s por nó de 2 vCPU | Medição do Google com `memtier_benchmark` no Memorystore for Valkey, `us-central1`, dados de 1 KiB (a medição não tem data; a página foi atualizada em 10/11/2026) | [Google, especificação de nós](https://docs.cloud.google.com/memorystore/docs/valkey/instance-node-specification) | 02/12/2026 | primária |
+| ≈ 6 milhões (*over 6M RPS*) | requisições por segundo | Um dos maiores casos de uso iniciais do CacheFront, o cache da Uber sobre **Redis**, com 99% de acertos. É a carga de referência do [impacto.md](impacto.md) | [blog de engenharia da Uber, 15/02/2024](https://www.uber.com/us/en/blog/how-uber-serves-over-40-million-reads-per-second-using-an-integrated-cache) | 02/12/2026 | primária |
+| ≈ 3.000 | núcleos de CPU de Redis | O que a Uber diz usar nesse caso de uso (com cerca de 99,9% de acertos no texto) | [blog de engenharia da Uber, 15/02/2024](https://www.uber.com/us/en/blog/how-uber-serves-over-40-million-reads-per-second-using-an-integrated-cache) | 02/12/2026 | primária |
+| mais de 150 milhões | linhas por segundo (pico) | CacheFront inteiro | [blog de engenharia da Uber, 26/08/2025](https://www.uber.com/us/en/blog/how-uber-serves-over-150-million-reads/) | 02/12/2026 | primária |
 
-Os números do Prime Day e de clientes são do ElastiCache inteiro: **não podem ser atribuídos ao Redis nem ao Valkey**. Não encontramos um número público de operações que seja só de um dos dois servidores em produção.
+Os números do Prime Day e de clientes são do ElastiCache inteiro: **não podem ser atribuídos ao Redis nem ao Valkey**. Os da Uber são de um cache sobre Redis; não encontramos um equivalente público para o Valkey. As linhas da Uber foram acrescentadas na S03-02, para fixar a carga de referência.
 
 ## 4. Pendências da #276
 

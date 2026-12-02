@@ -7,6 +7,7 @@ Subcomandos:
                Q3 e análise pareada por bloco                               (S02-01)
     graficos   figuras G1 a G4 e a página de apresentação em HTML           (S02-05)
     app        dashboard interativo (Streamlit), só lê os CSVs gravados      (S02-09)
+    impacto    nós de cache e custo por mês com cada servidor                (S03-02)
 """
 
 import argparse
@@ -19,7 +20,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from lab05 import analise, config, executor, graficos, validacao
+from lab05 import analise, config, executor, graficos, impacto, validacao
 
 APP = Path(__file__).resolve().parent / "app.py"   # o Streamlit roda um script, e não um módulo do pacote
 ESPERA_NAVEGADOR_S = 4.0   # segundos até abrir o navegador, enquanto o servidor sobe
@@ -69,6 +70,13 @@ def _parser() -> argparse.ArgumentParser:
         "em <pasta da coleta>/analise/figuras/, com a página apresentacao.html.",
     )
     _opcoes_da_coleta(gra)
+    imp = sub.add_parser(
+        "impacto",
+        help="nós de cache e custo por mês numa carga de referência (não precisa do Docker)",
+        description="Lê o comparacoes.csv do `analisar` e os preços de dados/impacto/precos.csv e grava "
+        "<pasta da coleta>/analise/impacto.csv. O cenário está em lab05/impacto.py.",
+    )
+    _opcoes_da_coleta(imp)
     app = sub.add_parser(
         "app",
         help="dashboard interativo (Streamlit); só lê os CSVs, não precisa do Docker",
@@ -110,7 +118,7 @@ def main(argv=None) -> int:
     if args.etapa == "app":
         return _app(abrir=not args.sem_abrir, porta=args.porta)
     cfg = config.carregar(args.config)
-    if args.etapa in ("executar", "validar", "analisar", "graficos"):
+    if args.etapa in ("executar", "validar", "analisar", "graficos", "impacto"):
         cfg = executor.aplicar_ajustes(cfg, **{k: getattr(args, k, None) for k in AJUSTES})
     if args.etapa == "executar":
         resumo = executor.executar(cfg)
@@ -138,6 +146,15 @@ def main(argv=None) -> int:
         titulo = "Lab05: Redis × Valkey" + (" (piloto)" if args.piloto else "")
         caminhos = graficos.exportar(df, comparacoes, analise.pasta_saida(cfg) / "figuras", titulo, origem)
         print(f"{len(caminhos)} arquivo(s) gravado(s) em {caminhos[0].parent}")
+        return 0
+    if args.etapa == "impacto":
+        comparacoes_csv = analise.pasta_saida(cfg) / "comparacoes.csv"
+        if not comparacoes_csv.exists():
+            raise SystemExit(f"{comparacoes_csv} não existe: rode o analisar antes (o impacto usa as comparações)")
+        cenario = {**impacto.CENARIO, "chaves": cfg["cliente"]["chaves"]}
+        precos = impacto.carregar_precos(cfg["pasta"] / impacto.PRECOS)
+        tabela = impacto.calcular(pd.read_csv(comparacoes_csv), precos, cenario)
+        print(f"impacto gravado em {impacto.gravar(tabela, analise.pasta_saida(cfg))}")
         return 0
     parser.print_help()
     return 0

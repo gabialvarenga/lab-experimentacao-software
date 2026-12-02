@@ -2,7 +2,7 @@
 
 Este documento traz as respostas às perguntas Q1 (vazão), Q2 (latência de cauda), Q3 (interação servidor × `io_threads`) e Q4 (memória) com a coleta completa. As regras usadas são as do [plano de análise](plano-analise.md), seções 5 e 6, e dos adendos de 19/11 e 23/11. A expectativa é a do [cenário](cenario.md), seção 7. Documento das Issues S02-06 (Q1, Q2 e Q4) e S02-07 (Q3, seção 6).
 
-O impacto prático dos resultados fica para a Sprint 03.
+O impacto prático dos resultados (nós de cache e custo) e o que não se pode afirmar estão no [impacto.md](impacto.md) (S03-02).
 
 ## 1. Dados e comando
 
