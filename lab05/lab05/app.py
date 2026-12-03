@@ -4,9 +4,11 @@ Rode a partir da pasta `lab05/`:
 
     python -m lab05 app            # ou: python -m streamlit run lab05/app.py
 
-Cinco seções, de método e de resultados: (1) o software e a pergunta, (2) como medimos, (3) dados e
+Dez seções. Método e resultados (S02-09): (1) o software e a pergunta, (2) como medimos, (3) dados e
 deriva (G1 e G2), (4) resultados das Q1, Q2 e Q4 (G3 e tabela) e (5) a Q3 (G4 e tabela). Impacto e
-conclusões entram na S03.
+conclusões (S03-07): (6) nós e custo para quem usa, (7) o que não se pode afirmar, (8) conclusões e
+recomendação, (9) as 7 categorias e (10) o que veio dos labs anteriores. As seções 6 a 10 resumem os
+documentos `impacto.md`, `conclusoes.md`, `categorias.md` e `reaproveitamento.md`, com link para cada um.
 
 O app **só lê CSVs** já gravados pelo `executar` e pelo `analisar`: abrir a página nunca roda o
 *benchmark*. Se um CSV falta, a seção que depende dele mostra um aviso com o comando que o gera, e as
@@ -31,7 +33,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
-from lab05 import analise, config, executor, graficos  # noqa: E402
+from lab05 import analise, config, executor, graficos, impacto  # noqa: E402
 
 TITULO = "Lab05: Redis × Valkey"
 INTEGRANTES = ("Brenda Evers", "Carlos José Gomes Batista Figueiredo", "Gabriela Alvarenga Cardoso")
@@ -43,6 +45,21 @@ LINK_PROTOCOLO = LINK_REPOSITORIO + "/docs/protocolo-execucao.md"
 LINK_PLANO = LINK_REPOSITORIO + "/docs/plano-analise.md"
 LINK_RESULTADOS = LINK_REPOSITORIO + "/docs/resultados.md"
 LINK_AMEACAS = LINK_REPOSITORIO + "/docs/ameacas-validade.md"
+LINK_IMPACTO = LINK_REPOSITORIO + "/docs/impacto.md"
+LINK_CONCLUSOES = LINK_REPOSITORIO + "/docs/conclusoes.md"
+LINK_CATEGORIAS = LINK_REPOSITORIO + "/docs/categorias.md"
+LINK_REAPROVEITAMENTO = LINK_REPOSITORIO + "/docs/reaproveitamento.md"
+LINK_SOFTWARE = LINK_REPOSITORIO + "/docs/software.md"
+
+# Seção 1: os três critérios do enunciado (seção 2a), de docs/software.md, seções 3 e 4 (acesso em 17/11/2026)
+CRITERIOS = (
+    ("Real", "Servidor chave-valor em memória, com site, documentação e imagem oficiais, desde 2009",
+     "Servidor chave-valor em memória da Linux Foundation, com site, documentação e imagem próprios, desde 2024"),
+    ("Em operação", "Versão estável 8.10.3, de 26/10/2026, com várias linhas mantidas",
+     "Versão estável 9.1.3, de 26/10/2026, com várias linhas mantidas"),
+    ("Alto impacto", "11,70 bilhões de pulls no Docker Hub; 1º no DB-Engines (key-value); usado por 28,3% no Stack Overflow 2026",
+     "410,6 milhões de pulls; Amazon ElastiCache for Valkey; a Aiven migrou cerca de 15 mil serviços; padrão no Alpine e no Arch"),
+)
 
 SECOES = (
     ("software", "1. O software e a pergunta"),
@@ -50,6 +67,11 @@ SECOES = (
     ("dados", "3. Dados e deriva"),
     ("q1-q2-q4", "4. Resultados das Q1, Q2 e Q4"),
     ("q3", "5. A diferença depende das threads? (Q3)"),
+    ("impacto", "6. O que isso significa para quem usa"),
+    ("limites", "7. O que não se pode afirmar"),
+    ("conclusoes", "8. Conclusões e recomendação"),
+    ("categorias", "9. Como o estudo se classifica (7 categorias)"),
+    ("reaproveitamento", "10. O que veio dos labs anteriores"),
 )
 TITULOS = dict(SECOES)
 
@@ -58,9 +80,58 @@ TABELAS = {
     "comparacoes": "comparacoes.csv",
     "q3": "q3.csv",
     "q3_detectavel": "q3-diferenca-detectavel.csv",
+    "impacto": "impacto.csv",
 }
 COMANDO_COLETA = "python -m lab05 executar"
 COMANDO_ANALISE = "python -m lab05 analisar"
+COMANDO_IMPACTO = "python -m lab05 impacto"
+
+# Seções 7, 9 e 10: resumos dos documentos (a fonte completa está no link de cada seção).
+# (não se pode afirmar que..., por quê, ameaça) — de docs/impacto.md, seção 6
+LIMITES = (
+    ("uma empresa economizaria esses dólares", "o cálculo é um mínimo teórico: um parque real tem folga, réplicas e limite de "
+     "memória, e não é dimensionado só pela vazão de um benchmark", "K1, E3"),
+    ("a razão de vazão vale num servidor de produção", "a coleta foi num notebook x86 com Docker sobre WSL2; os nós do "
+     "cenário são ARM, em Linux", "E1"),
+    ("vale num serviço gerenciado", "não conferimos como o provedor configura as threads de E/S de cada motor, e quase toda a "
+     "diferença de desempenho depende disso", "I4, E4"),
+    ("vale para outras versões ou para o Redis que se contrata", "medimos o Redis 8.10.3 e o Valkey 9.1.3; o ElastiCache for "
+     "Redis OSS, cujo preço foi usado, vai até a 7.1", "E2"),
+    ("vale com rede real, réplicas, persistência ou cluster", "um servidor isolado, sem disco, na rede virtual do Docker", "E3"),
+    ("vale para o tráfego de uma aplicação", "carga sintética: valores de 100 bytes, 100.000 chaves, pipeline 1, 48 conexões",
+     "K2, E4"),
+    ("a economia com 4 threads é exatamente essa", "a CPU do cliente de carga não foi verificada; se ele limitou o Valkey, a "
+     "diferença real é maior", "K5"),
+    ("a memória poupada reduz a conta", "medimos o used_memory, e não o RSS, e parte da diferença pode ser fixa", "K3"),
+)
+# (categoria, classificação, em uma frase) — de docs/categorias.md, seção 1
+CATEGORIAS = (
+    ("Natureza", "Aplicada", "Apoia uma decisão real: migrar um cache do Redis para o Valkey"),
+    ("Objetivos", "Explicativa", "Manipulou servidor e threads de E/S e mediu o efeito; não investigou o mecanismo"),
+    ("Abordagem", "Quantitativa", "Respostas numéricas, analisadas por testes estatísticos"),
+    ("Procedimentos", "Experimento controlado em laboratório", "Fatorial 2 × 2 × 3 em 40 blocos aleatorizados"),
+    ("Tempo", "Transversal", "Uma coleta de 7 h 27 min, numa noite, com duas versões fixas"),
+    ("Controle", "Experimental, limitado sobre a máquina", "Manipulação, comparação e ordem sorteada; a máquina não é controlada"),
+    ("Nível de evidência", "Intermediário", "Um experimento controlado, sem replicação independente: causa dentro deste ambiente"),
+)
+# (lab, o que veio, como) — de docs/reaproveitamento.md, seção 2
+REAPROVEITAMENTO = (
+    ("Lab01", "Kanban no GitHub Projects com snapshot por sprint; relatório de qualidade dos dados", "processo e ideia"),
+    ("Lab02", "Desenho com tratamentos e GQM; controle da ordem (agora por blocos sorteados); ameaças nos 4 tipos", "método"),
+    ("Lab03", "Estrutura do projeto e CI; um só módulo fala com o mundo externo; coleta que retoma; dicionário de dados",
+     "estrutura e ideia"),
+    ("Lab04", "Testes (Mann-Whitney, Welch, efeitos), motor de simulação de poder, dashboard Streamlit, expectativa antes "
+     "dos dados", "código copiado e adaptado"),
+    ("Novo no Lab05", "Docker e executor do benchmark, Holm, análise pareada, Q3 com ART-ANOVA, impacto em nós e custo, "
+     "7 categorias", "—"),
+)
+# Seção 8: o que fazer com o resultado — de docs/conclusoes.md, seção 3
+RECOMENDACAO = (
+    "Conferir com quantas threads de E/S o servidor roda hoje e com quantas pode rodar: é isso que decide se a migração muda o desempenho.",
+    "Com as threads ligadas, testar o Valkey no próprio ambiente e com a própria carga: a magnitude medida aqui pode não se repetir.",
+    "Com 1 thread, decidir por preço, licença e memória, e não por desempenho.",
+    "Num serviço gerenciado, conferir como o provedor configura as threads de E/S de cada motor antes de esperar o ganho.",
+)
 
 # As perguntas da seção 4: rótulo -> métrica
 PERGUNTAS = {
@@ -100,7 +171,12 @@ def aviso(dados: dict, *necessarios) -> str | None:
     if not faltam:
         return None
     arquivos = ["execucoes.csv" if n == "df" else TABELAS[n] for n in faltam]
-    comando = COMANDO_COLETA if "df" in faltam else COMANDO_ANALISE
+    if "df" in faltam:
+        comando = COMANDO_COLETA
+    elif faltam == ["impacto"]:
+        comando = COMANDO_IMPACTO
+    else:
+        comando = COMANDO_ANALISE
     return f"Faltam arquivos desta seção: {', '.join(arquivos)}. Gere-os com `{comando}` (a partir de `lab05/`)."
 
 
@@ -213,6 +289,87 @@ def frase_dados(df: pd.DataFrame) -> str:
             f"fica entre {_num(rel.min())} e {_num(rel.max())}: não há deriva da máquina na coleta.")
 
 
+def _dinheiro(valor) -> str:
+    return "—" if pd.isna(valor) else "US$ " + f"{valor:,.0f}".replace(",", ".")
+
+
+def _faixa(minimo: float, maximo: float, formato) -> str:
+    """'a' quando o mínimo e o máximo coincidem no formato; senão 'a a b'."""
+    a, b = formato(minimo), formato(maximo)
+    return a if a == b else f"{a} a {b}"
+
+
+def _faixa_nos(nos_a_menos: pd.Series) -> str:
+    """Faixa de nós a menos com o Valkey; negativo quer dizer que ele pede mais."""
+    lo, hi = int(nos_a_menos.min()), int(nos_a_menos.max())
+    if lo >= 0:
+        return f"{_faixa(lo, hi, str)} nó{'s' if hi != 1 else ''} a menos"
+    if hi <= 0:
+        return f"{_faixa(-hi, -lo, str)} nó{'s' if lo != -1 else ''} a mais"
+    return f"de {-lo} nó(s) a mais a {hi} a menos"
+
+
+def tabela_impacto(tabela: pd.DataFrame) -> pd.DataFrame:
+    """Nós e custo por mês com cada servidor, por combinação, a partir do `impacto.csv` (só a vazão).
+
+    Os nós do Valkey mostram pior / central / melhor quando os três casos diferem.
+    """
+    vazao = tabela[tabela["metrica"] == "ops_s"]
+    linhas = []
+    for (threads, carga), g in vazao.groupby(["io_threads", "carga"]):
+        caso = g.set_index("caso")
+        central = caso.loc["central"]
+        nos = [int(caso.loc[c, "nos_valkey"]) for c in ("pior", "central", "melhor")]
+        linhas.append({
+            "io_threads": threads, "carga": carga,
+            "Threads de E/S": int(threads),
+            "Carga": graficos.NOMES_CARGA.get(carga, carga),
+            "Valkey ÷ Redis": _num(central["razao"]),
+            "Nós Redis": int(central["nos_redis"]),
+            "Nós Valkey": str(nos[0]) if len(set(nos)) == 1 else " / ".join(map(str, nos)),
+            "Custo Redis (por mês)": _dinheiro(central["custo_redis_usd_mes"]),
+            "Custo Valkey (por mês)": _dinheiro(central["custo_valkey_usd_mes"]),
+            "Economia": _pct(central["economia_total_fracao"]),
+        })
+    return _ordenar(pd.DataFrame(linhas)).drop(columns=["io_threads", "carga"]).reset_index(drop=True)
+
+
+def frase_impacto(tabela: pd.DataFrame, cenario: dict = impacto.CENARIO) -> str:
+    """O impacto em nós e custo, por nível de threads, no caso central, e a memória por milhão de chaves."""
+    central = tabela[tabela["caso"] == "central"]
+    vazao = central[central["metrica"] == "ops_s"]
+    milhoes = cenario["carga_ops_s"] / 1e6
+    partes = []
+    for threads, g in sorted(vazao.groupby("io_threads"), key=lambda par: -par[0]):   # mais threads primeiro
+        economia = _faixa(g["economia_total_fracao"].min(), g["economia_total_fracao"].max(), _pct)
+        partes.append(f"com {int(threads)} thread{'s' if threads > 1 else ''} de E/S, o Valkey pediria "
+                      f"{_faixa_nos(g['nos_a_menos'])} e custaria {economia} menos por mês")
+    texto = (f"Numa carga de {_num(milhoes, 0)} milhões de operações por segundo, em nós {cenario['no']} "
+             f"({cenario['regiao']}) no preço público: " + "; ".join(partes) + ".")
+    memoria = central[central["metrica"] == "memoria_bytes"]
+    if not memoria.empty:
+        texto += (f" Na memória, o Valkey usa {_faixa(memoria['memoria_poupada_fracao'].min(), memoria['memoria_poupada_fracao'].max(), _pct)} "
+                  f"menos, cerca de {_num(1000 * memoria['gb_a_menos_por_milhao_chaves'].median(), 0)} MB a menos por milhão de chaves.")
+    return texto
+
+
+def frase_conclusao(comparacoes: pd.DataFrame) -> str:
+    """A resposta à pergunta principal, com as faixas lidas do `comparacoes.csv`."""
+    def faixa(metrica, threads, transforma):
+        g = comparacoes[(comparacoes["metrica"] == metrica) & (comparacoes["io_threads"] == threads)]
+        valores = transforma(g["razao_medianas"])
+        return _faixa(valores.min(), valores.max(), lambda v: _pct(v, 1))
+
+    um_lento = faixa("ops_s", 1, lambda r: 1 - r)
+    quatro_rapido = faixa("ops_s", 4, lambda r: r - 1)
+    quatro_p99 = faixa("lat_p99_ms", 4, lambda r: 1 - r)
+    memoria = comparacoes[comparacoes["metrica"] == "memoria_bytes"]["razao_medianas"]
+    return (f"Depende das threads de E/S. Com 1 thread, não muda na prática: o Valkey fica {um_lento} mais lento na vazão, "
+            f"abaixo do limiar de 5%. Com 4 threads, muda muito: o Valkey atende {quatro_rapido} mais operações por segundo, "
+            f"com p99 {quatro_p99} menor. Em qualquer configuração, usa {_faixa(1 - memoria.max(), 1 - memoria.min(), _pct)} "
+            "menos memória. Tudo vale para o ambiente do grupo, e não foi medido em produção.")
+
+
 # --- peças de interface ---
 
 CSS = """
@@ -271,7 +428,7 @@ def topo(dados: dict) -> None:
     st.markdown(f'<div class="indice">{indice}</div>', unsafe_allow_html=True)
     st.caption(
         "Este painel só lê os CSVs já gravados: abrir a página nunca roda o benchmark. "
-        "Impacto e conclusões ficam para a próxima etapa."
+        "As seções 1 a 5 mostram o método e os resultados; as seções 6 a 10, o impacto, os limites e as conclusões."
     )
 
 
@@ -282,6 +439,8 @@ def secao_software() -> None:
         "março de 2024 como um *fork* do Redis 7.2, criado pela Linux Foundation depois que o Redis mudou de licença, e os "
         "dois evoluem de forma independente desde então."
     )
+    st.markdown(_tabela_html(("Critério", "Redis", "Valkey"), CRITERIOS), unsafe_allow_html=True)
+    st.caption(f"Números, fontes, datas de acesso e limitações de cada indicador: [software]({LINK_SOFTWARE}).")
     st.markdown("**Pergunta principal:** migrar do Redis para o Valkey muda o desempenho de um cache?")
     st.markdown(
         '<div class="lab05"><table><tr><th>Pergunta</th><th>Texto</th><th>Métrica</th></tr>'
@@ -369,6 +528,63 @@ def secao_q3(dados: dict) -> None:
     )
 
 
+def _tabela_html(cabecalho: tuple, linhas) -> str:
+    """Tabela pequena e estática, com o mesmo estilo das tabelas da seção 1."""
+    cab = "".join(f"<th>{escape(c)}</th>" for c in cabecalho)
+    corpo = "".join("<tr>" + "".join(f"<td>{escape(str(c))}</td>" for c in linha) + "</tr>" for linha in linhas)
+    return f'<div class="lab05"><table><tr>{cab}</tr>{corpo}</table></div>'
+
+
+def secao_impacto(dados: dict) -> None:
+    _secao("impacto")
+    if _aviso(dados, "impacto"):
+        return
+    tabela = dados["impacto"]
+    _leitura(frase_impacto(tabela))
+    st.dataframe(tabela_impacto(tabela), hide_index=True, width="stretch")
+    st.caption(
+        "Caso central (razão de medianas); os nós do Valkey mostram pior / central / melhor quando o IC muda o número. "
+        "Um nó rende o que o contêiner rendeu na coleta, sem folga, réplica nem limite de memória: é um mínimo teórico para "
+        "comparar os servidores, e não um dimensionamento. Na AWS o nó com Valkey custa 20% menos, o que não depende do "
+        f"experimento. Cenário, preços com fonte e a separação entre desempenho e preço: [impacto]({LINK_IMPACTO})."
+    )
+
+
+def secao_limites() -> None:
+    _secao("limites")
+    st.markdown("Os números da seção 6 valem só nas condições deste estudo. **Não se pode afirmar que...**")
+    st.markdown(_tabela_html(("...", "Por quê", "Ameaça"), LIMITES), unsafe_allow_html=True)
+    st.caption(f"Lista completa em [impacto]({LINK_IMPACTO}), seção 6; cada código de ameaça (C, I, K, E) está em "
+               f"[ameaças à validade]({LINK_AMEACAS}).")
+
+
+def secao_conclusoes(dados: dict) -> None:
+    _secao("conclusoes")
+    st.markdown("**Migrar do Redis para o Valkey muda o desempenho de um cache?**")
+    if not _aviso(dados, "comparacoes"):
+        _leitura(frase_conclusao(dados["comparacoes"]), rotulo="Resposta")
+    st.markdown("**O que fazer com isso**")
+    st.markdown("\n".join(f"{i}. {texto}" for i, texto in enumerate(RECOMENDACAO, start=1)))
+    st.caption("A maior surpresa foi o tamanho da vantagem com 4 threads, cerca de três vezes o que o grupo esperava; "
+               "o estudo não testou por que o Valkey ganha mais com threads. Expectativa × resultado, limitações e estudos "
+               f"futuros: [conclusões]({LINK_CONCLUSOES}).")
+
+
+def secao_categorias() -> None:
+    _secao("categorias")
+    st.markdown(_tabela_html(("Categoria", "Classificação", "Em uma frase"), CATEGORIAS), unsafe_allow_html=True)
+    st.caption("A randomização sustenta uma conclusão de causa dentro do ambiente do grupo; ela não diz nada sobre outro "
+               f"ambiente. Justificativa de cada categoria e a força de cada afirmação: [categorias]({LINK_CATEGORIAS}).")
+
+
+def secao_reaproveitamento() -> None:
+    _secao("reaproveitamento")
+    st.markdown("Dos labs anteriores vieram código, método e processo, e nenhum dado. O código foi copiado, e não importado, "
+                "para cada laboratório rodar sozinho.")
+    st.markdown(_tabela_html(("Lab", "O que veio", "Como"), REAPROVEITAMENTO), unsafe_allow_html=True)
+    st.caption(f"De onde veio cada item, para onde foi e o que mudou: [reaproveitamento]({LINK_REAPROVEITAMENTO}).")
+
+
 @st.cache_data(show_spinner=False, ttl=60)
 def _dados(caminho_config: str) -> dict:
     return carregar(caminho_config)
@@ -383,6 +599,11 @@ def main() -> None:
     secao_dados(dados)
     secao_q1_q2_q4(dados)
     secao_q3(dados)
+    secao_impacto(dados)
+    secao_limites()
+    secao_conclusoes(dados)
+    secao_categorias()
+    secao_reaproveitamento()
 
 
 if __name__ == "__main__":
