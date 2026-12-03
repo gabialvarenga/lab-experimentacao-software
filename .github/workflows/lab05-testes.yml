@@ -19,3 +19,12 @@ jobs:
           cache-dependency-path: lab05/requirements.txt
       - run: pip install -r requirements.txt
       - run: pytest --cov=lab05 --cov-report=term-missing --cov-fail-under=80
+      # S03-06: o comando único em ambiente limpo, sem Docker; o tempo fica no log. Os CSVs
+      # regenerados têm de bater com os versionados (texto idêntico; números com tolerância relativa
+      # de 1e-9, porque p da ordem de 1e-140 mudam na 12ª casa com a versão do numpy). Os registros
+      # em Markdown e as figuras HTML mudam na linha do ambiente e nos identificadores do Plotly.
+      - name: Comando único
+        run: |
+          time python -m lab05
+          python -m lab05.reprodutibilidade
+          test -s dados/brutos/analise/figuras/apresentacao.html

@@ -1,8 +1,14 @@
 # Lab05 — Benchmark controlado de dois servidores em memória
 
-Experimento controlado que compara dois servidores em memória rodando nas mesmas condições (mesma máquina, mesma configuração, mesmo cliente de carga), medindo vazão (ops/s), latência (p50 e p99) e memória. O software estudado ainda será confirmado com o professor (Issue S01-02). O código reaproveita testes de hipótese e o motor de simulação do Lab04, copiados para este laboratório.
+Experimento controlado que compara o **Redis 8.10.3** e o **Valkey 9.1.3** rodando nas mesmas condições (mesma máquina, mesma configuração, mesmo cliente de carga), medindo vazão (ops/s), latência (p50 e p99) e memória. O código reaproveita testes de hipótese e o motor de simulação do Lab04, copiados para este laboratório ([o que veio de cada lab](docs/reaproveitamento.md)).
 
-> **Estado:** o ambiente (S01-06) e o executor (S01-07) existem; a validação e a análise entram nas próximas Issues.
+> **Estado:** coleta completa feita e analisada; resultados em [docs/resultados.md](docs/resultados.md), impacto em [docs/impacto.md](docs/impacto.md) e conclusões em [docs/conclusoes.md](docs/conclusoes.md).
+
+## Dashboard publicado
+
+- **Dashboard interativo (Streamlit Community Cloud):** *link a preencher depois da publicação* (passo a passo na seção [Publicar o dashboard](#publicar-o-dashboard)). Se o app ficou um tempo sem acesso, ele hiberna: a primeira visita mostra um botão para acordá-lo e leva alguns segundos.
+- **Plano B, sem internet:** a página `dados/brutos/analise/figuras/apresentacao.html` abre direto no navegador, com as quatro figuras.
+- **Localmente:** `python -m lab05 app` (seção [Dashboard](#dashboard)).
 
 ## Integrantes
 
@@ -28,6 +34,28 @@ pytest
 O caminho completo é `executar` → `validar` → `analisar`, cada um com as mesmas opções de coleta (`--piloto`, `--saida`, `--nome`). O dashboard (`app`, S02-09) só lê os CSVs gravados.
 
 A semente global fica em `config.yaml` (`semente: 42`) e alimenta a ordem aleatorizada das execuções e as reamostragens.
+
+### Comando único
+
+A partir de `lab05/`, sem Docker e sem refazer a coleta:
+
+```bash
+python -m lab05
+```
+
+Regenera tudo o que vem depois da coleta, a partir do CSV versionado (`dados/brutos/execucoes.csv`), nesta ordem: `validar` (relatório de qualidade), `analisar` (testes, Q3, pareada e poder), `graficos` (figuras e `apresentacao.html`) e `impacto` (nós e custo). Mostra o tempo de cada etapa e para na primeira que falhar: uma coleta com erro de validação não é analisada. `python -m lab05 tudo` é o mesmo comando, e aceita `--piloto` e `--simulacoes` (por exemplo, `--simulacoes 200` para uma rodada rápida, com poder menos preciso).
+
+**Tempo:** 334 s (cerca de 5,5 min) num clone limpo, em 02/12/2026, num notebook Intel Core i7-13620H com Windows 11 e Python 3.14: `validar` 0,5 s, `analisar` 333 s (quase tudo nas simulações de poder), `graficos` 1,2 s e `impacto` menos de 0,1 s. O CI roda o mesmo comando em ambiente limpo, com Python 3.12, a cada push e pull request (passo "Comando único" do workflow `lab05-testes`), e o tempo fica no log.
+
+**Reprodutibilidade:** com a semente fixa, os CSVs regenerados em `dados/brutos/analise/` batem com os versionados. Para conferir:
+
+```bash
+python -m lab05.reprodutibilidade
+```
+
+Ele compara cada CSV com a versão do último commit: texto idêntico e números com tolerância relativa de 10⁻⁹. A tolerância existe porque os p da ANOVA de sensibilidade da Q3 (da ordem de 10⁻¹¹⁰ a 10⁻¹⁴³) mudam na 12ª casa significativa com a versão do numpy ou do statsmodels; no clone limpo de 02/12/2026, só essas colunas diferiram, e nenhuma além da 12ª casa. Os registros em Markdown (`registro-analise.md`, `qualidade-execucoes.md`) mudam na linha do ambiente, e as figuras HTML mudam nos identificadores internos do Plotly.
+
+A coleta em si (`python -m lab05 executar`) fica de fora do comando único: ela precisa do Docker e de cerca de 7,5 horas de máquina preparada.
 
 ### Executar o benchmark
 
@@ -139,7 +167,20 @@ Ctrl+C no terminal encerra o servidor. O app **só lê CSVs**: abrir a página n
 | 4. Resultados das Q1, Q2 e Q4 | G3 (razão Valkey ÷ Redis com IC) e tabela de cada pergunta, com seletor da pergunta |
 | 5. A diferença depende das threads? (Q3) | G4, tabela da interação (R, IC, Holm) e a interação detectável |
 
-Impacto, conclusões e a publicação do dashboard ficam para a Sprint 03. O texto de cada seção que cita números os lê das tabelas, então acompanha a análise se ela for refeita. As figuras são as mesmas de `python -m lab05 graficos`. O comando desliga as estatísticas de uso do Streamlit (`--browser.gatherUsageStats false`).
+Impacto e conclusões entram no dashboard na S03-07. O texto de cada seção que cita números os lê das tabelas, então acompanha a análise se ela for refeita. As figuras são as mesmas de `python -m lab05 graficos`. O comando desliga as estatísticas de uso do Streamlit (`--browser.gatherUsageStats false`).
+
+### Publicar o dashboard
+
+O dashboard é publicado no [Streamlit Community Cloud](https://share.streamlit.io), a partir da branch `main`, como no Lab04. O arquivo de entrada é `lab05/streamlit_app.py`: ele fica em `lab05/`, ao lado do `requirements.txt`, porque o Cloud procura as dependências na pasta do arquivo de entrada, e só roda o `lab05/app.py`. O app lê os CSVs versionados, então não precisa de segredo nem de Docker.
+
+Passo a passo (uma vez, com a conta do Streamlit ligada ao GitHub de quem tem acesso ao repositório):
+
+1. Em [share.streamlit.io](https://share.streamlit.io), **Create app** → *Deploy a public app from GitHub*.
+2. Repositório `gabialvarenga/lab-experimentacao-software`, branch `main`, arquivo `lab05/streamlit_app.py`.
+3. Em *Advanced settings*, Python **3.12**.
+4. Publicar, conferir que as cinco seções abrem e colar o link no topo deste README e no topo do dashboard.
+
+Depois disso, cada merge na `main` atualiza o app sozinho.
 
 ### Impacto
 
@@ -158,8 +199,9 @@ lab05/
     compose.yaml           # servidores e cliente de carga em contêineres                (S01-06)
     requirements.txt       # dependências Python
     pytest.ini             # pythonpath e pasta de testes
+    streamlit_app.py       # arquivo de entrada no Streamlit Community Cloud; roda lab05/app.py (S03-06)
     lab05/                 # pacote Python; `python -m lab05` é o ponto de entrada
-        __main__.py        # subcomandos executar, validar e analisar
+        __main__.py        # comando único (tudo) e os subcomandos de cada etapa         (S03-06)
         analise.py         # análise de uma coleta: tabelas, CSVs e registro             (S01-09)
         config.py          # leitura do config.yaml e criação do gerador (semente)
         ambiente.py        # registro do ambiente (versões, digests, CPU, SO, Docker)   (S01-07)
@@ -174,6 +216,7 @@ lab05/
         graficos.py        # gráficos G1 a G4 e página de apresentação (Plotly)          (S02-05)
         app.py             # dashboard interativo em Streamlit (`python -m lab05 app`)    (S02-09)
         impacto.py         # nós de cache, custo por mês e memória por milhão de chaves  (S03-02)
+        reprodutibilidade.py # confere os CSVs regenerados contra os versionados        (S03-06)
     tests/                 # pytest, um arquivo test_<módulo>.py por módulo
         dados/             # saídas reais gravadas (JSON do cliente, INFO dos servidores) para o parser
     dados/

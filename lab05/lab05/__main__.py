@@ -1,6 +1,11 @@
 """Ponto de entrada: `python -m lab05` (a partir da pasta `lab05/`).
 
+Sem subcomando, `python -m lab05` é o **comando único** (S03-06): regenera a validação, a análise,
+as figuras e o impacto a partir dos dados versionados, sem Docker e sem refazer a coleta. É o
+mesmo que `python -m lab05 tudo`.
+
 Subcomandos:
+    tudo       validar → analisar → graficos → impacto, sem Docker          (S03-06)
     executar   roda o plano de execuções do benchmark e grava o CSV bruto   (S01-07)
     validar    confere os dados coletados                                   (S01-08)
     analisar   descritiva, testes, tamanhos de efeito e poder               (S01-09)
@@ -15,6 +20,7 @@ import importlib.util
 import subprocess
 import sys
 import threading
+import time
 import webbrowser
 from pathlib import Path
 
@@ -36,9 +42,21 @@ def _opcoes_da_coleta(sub) -> None:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="python -m lab05", description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(
+        prog="python -m lab05",
+        description=__doc__.split("\n")[0] + " Sem subcomando, roda o comando único (`tudo`).",
+    )
     parser.add_argument("--config", default=str(config.CONFIG_PADRAO), help="caminho do config.yaml")
     sub = parser.add_subparsers(dest="etapa")
+    tudo = sub.add_parser(
+        "tudo",
+        help="comando único: validar, analisar, graficos e impacto, sem Docker e sem refazer a coleta",
+        description="Regenera, a partir do CSV versionado de uma coleta, o relatório de qualidade, a análise, "
+        "as figuras e o impacto, nessa ordem, e mostra o tempo de cada etapa. Para no primeiro erro. "
+        "Não roda o benchmark: a coleta é o `executar`, que precisa do Docker.",
+    )
+    _opcoes_da_coleta(tudo)
+    tudo.add_argument("--simulacoes", type=int, help="simulações por ponto da curva de poder (padrão: config)")
     exe = sub.add_parser(
         "executar",
         help="roda o plano de execuções (precisa do Docker)",
@@ -112,50 +130,96 @@ def _app(abrir: bool, porta: int) -> int:
     return subprocess.call(comando, cwd=APP.parent.parent)
 
 
+def _validar(cfg: dict) -> int:
+    resultado = validacao.validar(cfg)
+    validacao.escrever_relatorio(cfg, resultado)
+    print(f"{len(resultado.erros)} erro(s), {len(resultado.avisos)} aviso(s); relatório: {executor.caminhos(cfg)['qualidade']}")
+    return 0 if resultado.ok else 1
+
+
+def _analisar(cfg: dict, simulacoes: int | None, comando: str) -> int:
+    if simulacoes is not None:
+        cfg["analise"] = {**(cfg.get("analise") or {}), "simulacoes": simulacoes}
+    resultado = analise.analisar(cfg)
+    pasta = analise.gravar(cfg, resultado, comando)
+    print(f"análise gravada em {pasta}")
+    return 0
+
+
+def _comparacoes(cfg: dict, para_que: str) -> pd.DataFrame:
+    comparacoes_csv = analise.pasta_saida(cfg) / "comparacoes.csv"
+    if not comparacoes_csv.exists():
+        raise SystemExit(f"{comparacoes_csv} não existe: rode o analisar antes ({para_que})")
+    return pd.read_csv(comparacoes_csv)
+
+
+def _graficos(cfg: dict, piloto: bool) -> int:
+    df = analise.ler_coleta(cfg)
+    comparacoes = _comparacoes(cfg, "o G3 usa as comparações")
+    csv = executor.caminhos(cfg)["csv"]
+    origem = f"{csv.parent.name}/{csv.name} ({len(df)} execuções)"
+    titulo = "Lab05: Redis × Valkey" + (" (piloto)" if piloto else "")
+    caminhos = graficos.exportar(df, comparacoes, analise.pasta_saida(cfg) / "figuras", titulo, origem)
+    print(f"{len(caminhos)} arquivo(s) gravado(s) em {caminhos[0].parent}")
+    return 0
+
+
+def _impacto(cfg: dict) -> int:
+    comparacoes = _comparacoes(cfg, "o impacto usa as comparações")
+    cenario = {**impacto.CENARIO, "chaves": cfg["cliente"]["chaves"]}
+    precos = impacto.carregar_precos(cfg["pasta"] / impacto.PRECOS)
+    tabela = impacto.calcular(comparacoes, precos, cenario)
+    print(f"impacto gravado em {impacto.gravar(tabela, analise.pasta_saida(cfg))}")
+    return 0
+
+
+def _tudo(cfg: dict, piloto: bool, simulacoes: int | None, comando: str) -> int:
+    """Comando único (S03-06): validar → analisar → graficos → impacto, com o tempo de cada etapa.
+
+    Para na primeira etapa que falhar: uma coleta com erro de validação não é analisada.
+    """
+    etapas = [
+        ("validar", lambda: _validar(cfg)),
+        ("analisar", lambda: _analisar(cfg, simulacoes, comando)),
+        ("graficos", lambda: _graficos(cfg, piloto)),
+        ("impacto", lambda: _impacto(cfg)),
+    ]
+    inicio_total = time.perf_counter()
+    for nome, etapa in etapas:
+        print(f"== {nome} ==", flush=True)
+        inicio = time.perf_counter()
+        codigo = etapa()
+        print(f"   {nome}: {time.perf_counter() - inicio:.1f} s", flush=True)
+        if codigo != 0:
+            print(f"parou em `{nome}` (código {codigo}); as etapas seguintes não rodaram", file=sys.stderr)
+            return codigo
+    print(f"comando único concluído em {time.perf_counter() - inicio_total:.1f} s")
+    return 0
+
+
 def main(argv=None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
     if args.etapa == "app":
         return _app(abrir=not args.sem_abrir, porta=args.porta)
+    etapa = args.etapa or "tudo"   # sem subcomando: comando único
     cfg = config.carregar(args.config)
-    if args.etapa in ("executar", "validar", "analisar", "graficos", "impacto"):
+    if etapa in ("tudo", "executar", "validar", "analisar", "graficos", "impacto"):
         cfg = executor.aplicar_ajustes(cfg, **{k: getattr(args, k, None) for k in AJUSTES})
-    if args.etapa == "executar":
+    comando = _comando(sys.argv[1:] if argv is None else argv)
+    if etapa == "tudo":
+        return _tudo(cfg, getattr(args, "piloto", False), getattr(args, "simulacoes", None), comando)
+    if etapa == "executar":
         resumo = executor.executar(cfg)
         return 1 if resumo["falhas"] or resumo["interrompida"] else 0
-    if args.etapa == "validar":
-        resultado = validacao.validar(cfg)
-        validacao.escrever_relatorio(cfg, resultado)
-        print(f"{len(resultado.erros)} erro(s), {len(resultado.avisos)} aviso(s); relatório: {executor.caminhos(cfg)['qualidade']}")
-        return 0 if resultado.ok else 1
-    if args.etapa == "analisar":
-        if args.simulacoes is not None:
-            cfg["analise"] = {**(cfg.get("analise") or {}), "simulacoes": args.simulacoes}
-        resultado = analise.analisar(cfg)
-        pasta = analise.gravar(cfg, resultado, _comando(sys.argv[1:] if argv is None else argv))
-        print(f"análise gravada em {pasta}")
-        return 0
-    if args.etapa == "graficos":
-        df = analise.ler_coleta(cfg)
-        comparacoes_csv = analise.pasta_saida(cfg) / "comparacoes.csv"
-        if not comparacoes_csv.exists():
-            raise SystemExit(f"{comparacoes_csv} não existe: rode o analisar antes (o G3 usa as comparações)")
-        comparacoes = pd.read_csv(comparacoes_csv)
-        csv = executor.caminhos(cfg)["csv"]
-        origem = f"{csv.parent.name}/{csv.name} ({len(df)} execuções)"
-        titulo = "Lab05: Redis × Valkey" + (" (piloto)" if args.piloto else "")
-        caminhos = graficos.exportar(df, comparacoes, analise.pasta_saida(cfg) / "figuras", titulo, origem)
-        print(f"{len(caminhos)} arquivo(s) gravado(s) em {caminhos[0].parent}")
-        return 0
-    if args.etapa == "impacto":
-        comparacoes_csv = analise.pasta_saida(cfg) / "comparacoes.csv"
-        if not comparacoes_csv.exists():
-            raise SystemExit(f"{comparacoes_csv} não existe: rode o analisar antes (o impacto usa as comparações)")
-        cenario = {**impacto.CENARIO, "chaves": cfg["cliente"]["chaves"]}
-        precos = impacto.carregar_precos(cfg["pasta"] / impacto.PRECOS)
-        tabela = impacto.calcular(pd.read_csv(comparacoes_csv), precos, cenario)
-        print(f"impacto gravado em {impacto.gravar(tabela, analise.pasta_saida(cfg))}")
-        return 0
+    if etapa == "validar":
+        return _validar(cfg)
+    if etapa == "analisar":
+        return _analisar(cfg, args.simulacoes, comando)
+    if etapa == "graficos":
+        return _graficos(cfg, args.piloto)
+    if etapa == "impacto":
+        return _impacto(cfg)
     parser.print_help()
     return 0
 
