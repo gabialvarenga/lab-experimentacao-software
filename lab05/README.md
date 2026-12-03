@@ -149,7 +149,7 @@ Grava em `<pasta da coleta>/analise/figuras/`:
 
 ### Dashboard
 
-O dashboard interativo (S02-09), em Streamlit, reúne o método e os resultados numa página só. A partir de `lab05/`:
+O dashboard interativo, em Streamlit, reúne o método, os resultados, o impacto e as conclusões numa página só (S02-09 e S03-07). É o rascunho do documento final do Lab05. A partir de `lab05/`:
 
 ```bash
 python -m lab05 app                    # sobe o servidor e abre o navegador (http://localhost:8501)
@@ -157,17 +157,22 @@ python -m lab05 app --sem-abrir --porta 8600
 python -m streamlit run lab05/app.py   # equivalente, sem o subcomando
 ```
 
-Ctrl+C no terminal encerra o servidor. O app **só lê CSVs**: abrir a página nunca roda o *benchmark*, e não precisa do Docker. Ele lê `dados/brutos/execucoes.csv` e as tabelas de `dados/brutos/analise/` (`comparacoes.csv`, `q3.csv` e `q3-diferenca-detectavel.csv`), então `executar` e `analisar` precisam ter rodado antes. Se um arquivo falta, a seção que depende dele mostra um aviso com o comando que o gera, e as outras seguem funcionando.
+Ctrl+C no terminal encerra o servidor. O app **só lê CSVs**: abrir a página nunca roda o *benchmark*, e não precisa do Docker. Ele lê `dados/brutos/execucoes.csv` e as tabelas de `dados/brutos/analise/` (`comparacoes.csv`, `q3.csv`, `q3-diferenca-detectavel.csv` e `impacto.csv`), então `executar`, `analisar` e `impacto` precisam ter rodado antes (o comando único faz os dois últimos). Se um arquivo falta, a seção que depende dele mostra um aviso com o comando que o gera, e as outras seguem funcionando.
 
 | Seção | Conteúdo |
 |---|---|
-| 1. O software e a pergunta | Redis 8.10.3 × Valkey 9.1.3, a pergunta principal e as perguntas Q1 a Q4 |
+| 1. O software e a pergunta | Redis 8.10.3 × Valkey 9.1.3, os três critérios do enunciado com números, a pergunta principal e as perguntas Q1 a Q4 |
 | 2. Como medimos | Ambiente, cliente de carga, cargas e desenho das execuções (blocos em ordem sorteada) |
 | 3. Dados e deriva | Números de destaque da coleta, G1 (cada métrica por combinação, com escolha das métricas) e G2 (deriva) |
 | 4. Resultados das Q1, Q2 e Q4 | G3 (razão Valkey ÷ Redis com IC) e tabela de cada pergunta, com seletor da pergunta |
 | 5. A diferença depende das threads? (Q3) | G4, tabela da interação (R, IC, Holm) e a interação detectável |
+| 6. O que isso significa para quem usa | Nós de cache e custo por mês com cada servidor, numa carga de 6 milhões de ops/s, e a memória por milhão de chaves ([impacto](docs/impacto.md)) |
+| 7. O que não se pode afirmar | Os limites do impacto, cada um com o código da ameaça à validade |
+| 8. Conclusões e recomendação | A resposta à pergunta principal e o que fazer com ela ([conclusões](docs/conclusoes.md)) |
+| 9. Como o estudo se classifica | As 7 categorias de pesquisa ([categorias](docs/categorias.md)) |
+| 10. O que veio dos labs anteriores | O que foi reaproveitado de cada lab e o que é novo ([reaproveitamento](docs/reaproveitamento.md)) |
 
-Impacto e conclusões entram no dashboard na S03-07. O texto de cada seção que cita números os lê das tabelas, então acompanha a análise se ela for refeita. As figuras são as mesmas de `python -m lab05 graficos`. O comando desliga as estatísticas de uso do Streamlit (`--browser.gatherUsageStats false`).
+O texto de cada seção que cita números os lê das tabelas (as frases do impacto e da resposta da seção 8 também), então acompanha a análise se ela for refeita. As seções 7, 9 e 10 e a recomendação resumem os documentos, com link para cada um. As figuras são as mesmas de `python -m lab05 graficos`. O comando desliga as estatísticas de uso do Streamlit (`--browser.gatherUsageStats false`).
 
 ### Publicar o dashboard
 
