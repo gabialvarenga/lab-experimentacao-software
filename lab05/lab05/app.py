@@ -35,6 +35,7 @@ from lab05 import analise, config, executor, graficos  # noqa: E402
 
 TITULO = "Lab05: Redis × Valkey"
 INTEGRANTES = ("Brenda Evers", "Carlos José Gomes Batista Figueiredo", "Gabriela Alvarenga Cardoso")
+LINK_DASHBOARD = "https://lab05-experimento.streamlit.app/"   # publicado no Streamlit Community Cloud (S03-06)
 LINK_KANBAN = "https://github.com/users/gabialvarenga/projects/9"
 LINK_REPOSITORIO = "https://github.com/gabialvarenga/lab-experimentacao-software/tree/main/lab05"
 LINK_CENARIO = LINK_REPOSITORIO + "/docs/cenario.md"
@@ -263,7 +264,7 @@ def topo(dados: dict) -> None:
     st.markdown(
         f"""<div class="topo"><h1>{escape(TITULO)}</h1>
 <p>{escape(" · ".join(INTEGRANTES))}</p>
-<p><a href="{LINK_KANBAN}">Kanban (GitHub Projects)</a><a href="{LINK_REPOSITORIO}">Repositório</a></p></div>""",
+<p><a href="{LINK_DASHBOARD}">Dashboard publicado</a><a href="{LINK_KANBAN}">Kanban (GitHub Projects)</a><a href="{LINK_REPOSITORIO}">Repositório</a></p></div>""",
         unsafe_allow_html=True,
     )
     indice = "".join(f'<a href="#{ancora}">{escape(titulo)}</a>' for ancora, titulo in SECOES)
