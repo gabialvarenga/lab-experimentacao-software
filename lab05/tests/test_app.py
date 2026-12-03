@@ -122,7 +122,7 @@ def _markdown(at) -> str:
 
 def test_links_no_topo_e_as_cinco_secoes_na_ordem(pagina):
     topo = next(m.value for m in pagina.markdown if 'class="topo"' in m.value)
-    assert app.LINK_KANBAN in topo and app.LINK_REPOSITORIO in topo
+    assert app.LINK_KANBAN in topo and app.LINK_REPOSITORIO in topo and app.LINK_DASHBOARD in topo
     assert [h.value for h in pagina.header] == [titulo for _, titulo in app.SECOES]
     assert not pagina.warning and len(pagina.dataframe) == 2
 

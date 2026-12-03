@@ -6,7 +6,7 @@ Experimento controlado que compara o **Redis 8.10.3** e o **Valkey 9.1.3** rodan
 
 ## Dashboard publicado
 
-- **Dashboard interativo (Streamlit Community Cloud):** *link a preencher depois da publicação* (passo a passo na seção [Publicar o dashboard](#publicar-o-dashboard)). Se o app ficou um tempo sem acesso, ele hiberna: a primeira visita mostra um botão para acordá-lo e leva alguns segundos.
+- **Dashboard interativo (Streamlit Community Cloud):** <https://lab05-experimento.streamlit.app/>. É o `lab05/streamlit_app.py`, publicado a partir da branch `main` (seção [Publicar o dashboard](#publicar-o-dashboard)). Se o app ficou um tempo sem acesso, ele hiberna: a primeira visita mostra um botão para acordá-lo e leva alguns segundos.
 - **Plano B, sem internet:** a página `dados/brutos/analise/figuras/apresentacao.html` abre direto no navegador, com as quatro figuras.
 - **Localmente:** `python -m lab05 app` (seção [Dashboard](#dashboard)).
 
@@ -178,9 +178,9 @@ Passo a passo (uma vez, com a conta do Streamlit ligada ao GitHub de quem tem ac
 1. Em [share.streamlit.io](https://share.streamlit.io), **Create app** → *Deploy a public app from GitHub*.
 2. Repositório `gabialvarenga/lab-experimentacao-software`, branch `main`, arquivo `lab05/streamlit_app.py`.
 3. Em *Advanced settings*, Python **3.12**.
-4. Publicar, conferir que as cinco seções abrem e colar o link no topo deste README e no topo do dashboard.
+4. Publicar, conferir que as cinco seções abrem e colar o link no topo deste README e no topo do dashboard (`LINK_DASHBOARD` em `lab05/app.py`).
 
-Depois disso, cada merge na `main` atualiza o app sozinho.
+Publicado em 02/12/2026 em <https://lab05-experimento.streamlit.app/>, com as cinco seções abrindo sem erro. Cada merge na `main` atualiza o app sozinho.
 
 ### Impacto
 
